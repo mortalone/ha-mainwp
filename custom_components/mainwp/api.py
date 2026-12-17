@@ -28,19 +28,29 @@ class MainWPConnectionError(MainWPError):
 
 
 def normalize_base_url(raw_url: str) -> str:
-    """Normalize a MainWP Dashboard URL to scheme://host[:port][/subpath] without trailing slash."""
+    """Normalize a MainWP Dashboard URL to scheme://host[:port][/subpath] without trailing slash.
+
+    Also strips accidental /wp-admin..., /wp-login.php..., or /wp-json/mainwp/v2 suffixes
+    when users paste directly from the browser address bar.
+    """
     url = raw_url.strip()
     if not url:
         raise ValueError("URL must not be empty")
     if not url.startswith(("http://", "https://")):
         url = f"https://{url}"
-    url = url.rstrip("/")
-    if url.endswith(API_PREFIX):
-        url = url[: -len(API_PREFIX)].rstrip("/")
     parsed = urlparse(url)
     if not parsed.netloc:
         raise ValueError("Invalid URL")
-    return url
+
+    path = parsed.path or ""
+    for marker in ("/wp-admin", "/wp-login.php", API_PREFIX, "/wp-json"):
+        idx = path.lower().find(marker)
+        if idx != -1:
+            path = path[:idx]
+            break
+
+    clean_path = path.rstrip("/")
+    return f"{parsed.scheme}://{parsed.netloc}{clean_path}"
 
 
 def _maybe_decode_json(value: Any) -> Any:
@@ -229,6 +239,9 @@ class MainWPApiClient:
         self._base_url = normalize_base_url(base_url)
         self._api_key = api_key.strip()
         self._verify_ssl = verify_ssl
+        self.last_sites_response_keys: list[str] = []
+        self.last_sites_raw_count: int | None = None
+        self.last_updates_response_keys: list[str] = []
 
     @property
     def base_url(self) -> str:
@@ -269,10 +282,22 @@ class MainWPApiClient:
                 timeout=aiohttp.ClientTimeout(total=timeout),
             ) as resp:
                 text = await resp.text()
-                try:
-                    data = json.loads(text) if text else {}
-                except ValueError:
-                    data = {"raw": text[:500]}
+                content_type = resp.headers.get("Content-Type", "")
+                if text:
+                    try:
+                        data = json.loads(text)
+                    except ValueError as err:
+                        if resp.status in (401, 403):
+                            raise MainWPAuthError(
+                                f"Authentication failed ({resp.status}) on {endpoint}"
+                            ) from err
+                        snippet = text.strip().replace("\n", " ")[:140]
+                        raise MainWPError(
+                            f"Non-JSON response (HTTP {resp.status}, {content_type}) "
+                            f"from {endpoint}: {snippet}"
+                        ) from err
+                else:
+                    data = {}
 
                 if resp.status in (401, 403):
                     msg = data.get("message") if isinstance(data, dict) else f"HTTP {resp.status}"
@@ -311,10 +336,25 @@ class MainWPApiClient:
                 "sites",
                 params={"page": page, "per_page": per_page},
             )
-            batch = payload.get("data", []) if isinstance(payload, dict) else payload
-            if not isinstance(batch, list) or not batch:
+            if isinstance(payload, dict):
+                self.last_sites_response_keys = list(payload.keys())
+                raw_batch = payload.get("data")
+                if raw_batch is None:
+                    raw_batch = payload.get("sites", [])
+            else:
+                self.last_sites_response_keys = [type(payload).__name__]
+                raw_batch = payload
+
+            if isinstance(raw_batch, dict):
+                batch = [v for v in raw_batch.values() if isinstance(v, dict)]
+            elif isinstance(raw_batch, list):
+                batch = [v for v in raw_batch if isinstance(v, dict)]
+            else:
+                batch = []
+
+            if not batch:
                 break
-            all_sites.extend(item for item in batch if isinstance(item, dict))
+            all_sites.extend(batch)
             total = payload.get("total") if isinstance(payload, dict) else None
             if len(batch) < per_page or (isinstance(total, int) and len(all_sites) >= total):
                 break
@@ -322,11 +362,14 @@ class MainWPApiClient:
             if page > 20:
                 break
 
+        self.last_sites_raw_count = len(all_sites)
         return all_sites
 
     async def async_get_updates(self) -> dict[int, dict[str, Any]]:
         """Fetch all pending updates across all sites."""
         payload = await self._request("GET", "updates")
+        if isinstance(payload, dict):
+            self.last_updates_response_keys = list(payload.keys())
         return parse_updates_payload(payload)
 
     async def async_sync_all_sites(self) -> dict[str, Any]:

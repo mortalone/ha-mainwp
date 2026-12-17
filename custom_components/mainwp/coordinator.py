@@ -198,9 +198,13 @@ class MainWPDataUpdateCoordinator(DataUpdateCoordinator[MainWPData]):
         """Return diagnostic telemetry attributes for sensor.mainwp_diagnostics."""
         return {
             "host": self.client.host,
+            "base_url": self.client.base_url,
             "api_status": "busy" if self.action_in_progress else self.api_status,
             "last_poll_utc": self.last_poll_utc,
             "last_poll_duration_ms": self.last_poll_duration_ms,
+            "last_sites_raw_count": self.client.last_sites_raw_count,
+            "last_sites_response_keys": self.client.last_sites_response_keys,
+            "last_updates_response_keys": self.client.last_updates_response_keys,
             "last_action": self.last_action,
             "last_action_reason": self.last_action_reason,
             "last_action_result": self.last_action_result,
@@ -253,31 +257,36 @@ class MainWPDataUpdateCoordinator(DataUpdateCoordinator[MainWPData]):
             self.async_update_listeners()
             raise MainWPError("Another MainWP sync or update action is already running")
 
-        async with self._action_lock:
-            self.last_action = action_name
-            self.last_action_reason = reason
-            self.last_action_result = "running"
-            self.last_action_utc = datetime.now(timezone.utc).isoformat()
-            self.async_update_listeners()
-
-            try:
-                response = await coro_factory()
-                msg = (
-                    response.get("message")
-                    if isinstance(response, dict) and response.get("message")
-                    else "ok"
-                )
-                self.last_action_result = f"ok: {msg}"
-                self.last_error = None
-                return response if isinstance(response, dict) else {"result": response}
-            except MainWPError as err:
-                self.last_action_result = f"error: {err}"
-                self.last_error = str(err)
-                self.async_update_listeners()
-                raise
-            finally:
+        result: dict[str, Any] = {}
+        try:
+            async with self._action_lock:
+                self.last_action = action_name
+                self.last_action_reason = reason
+                self.last_action_result = "running"
                 self.last_action_utc = datetime.now(timezone.utc).isoformat()
+                self.async_update_listeners()
+
                 try:
-                    await self.async_request_refresh()
-                except Exception:  # noqa: BLE001
-                    _LOGGER.debug("Post-action refresh failed", exc_info=True)
+                    response = await coro_factory()
+                    msg = (
+                        response.get("message")
+                        if isinstance(response, dict) and response.get("message")
+                        else "ok"
+                    )
+                    self.last_action_result = f"ok: {msg}"
+                    self.last_error = None
+                    result = response if isinstance(response, dict) else {"result": response}
+                except MainWPError as err:
+                    self.last_action_result = f"error: {err}"
+                    self.last_error = str(err)
+                    raise
+                finally:
+                    self.last_action_utc = datetime.now(timezone.utc).isoformat()
+        finally:
+            # Lock is now released so listeners see api_status="ok" instead of "busy".
+            self.async_update_listeners()
+            try:
+                await self.async_request_refresh()
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Post-action refresh failed", exc_info=True)
+        return result

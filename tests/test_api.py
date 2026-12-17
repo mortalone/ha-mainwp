@@ -62,10 +62,12 @@ normalize_base_url = api_mod.normalize_base_url
 parse_updates_payload = api_mod.parse_updates_payload
 
 
-def _make_mock_session(status: int, body: dict):
+def _make_mock_session(status: int, body: dict | str, content_type: str = "application/json"):
     resp = MagicMock()
     resp.status = status
-    resp.text = AsyncMock(return_value=json.dumps(body))
+    resp.headers = {"Content-Type": content_type}
+    raw_text = body if isinstance(body, str) else json.dumps(body)
+    resp.text = AsyncMock(return_value=raw_text)
 
     cm = MagicMock()
     cm.__aenter__ = AsyncMock(return_value=resp)
@@ -90,6 +92,10 @@ class TestMainWPApi(unittest.TestCase):
         )
         self.assertEqual(
             normalize_base_url("https://mainwp.example.com/wp-json/mainwp/v2/"),
+            "https://mainwp.example.com",
+        )
+        self.assertEqual(
+            normalize_base_url("https://mainwp.example.com/wp-admin/admin.php?page=RESTAPI"),
             "https://mainwp.example.com",
         )
         with self.assertRaises(ValueError):
@@ -230,6 +236,30 @@ class TestMainWPApi(unittest.TestCase):
 
         with self.assertRaises(MainWPError):
             asyncio.run(client.async_update_all())
+
+    def test_client_non_json_raises(self) -> None:
+        session = _make_mock_session(200, "<!DOCTYPE html><html>Login</html>", "text/html")
+        client = MainWPApiClient(session, "https://mainwp.example.com", "key")
+
+        with self.assertRaises(MainWPError):
+            asyncio.run(client.async_test_connection())
+
+    def test_client_get_sites_dict_format(self) -> None:
+        session = _make_mock_session(
+            200,
+            {
+                "success": 1,
+                "total": 2,
+                "data": {
+                    "1": {"id": 1, "name": "Site A", "url": "https://a.example.com"},
+                    "2": {"id": 2, "name": "Site B", "url": "https://b.example.com"},
+                },
+            },
+        )
+        client = MainWPApiClient(session, "https://mainwp.example.com", "key")
+        sites = asyncio.run(client.async_get_sites())
+        self.assertEqual(len(sites), 2)
+        self.assertEqual(client.last_sites_raw_count, 2)
 
     def test_json_manifests_valid(self) -> None:
         json_files = [
