@@ -1,0 +1,45 @@
+sync_all:
+  name: Sync all sites
+  description: Trigger a MainWP synchronization across all connected WordPress sites.
+
+sync_site:
+  name: Sync single site
+  description: Trigger a MainWP synchronization for a specific WordPress child site.
+  fields:
+    site_id:
+      name: Site ID
+      description: Numeric MainWP site ID.
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+
+update_all:
+  name: Update everything
+  description: Trigger Update Everything (WordPress core, plugins, themes, and translations) on all sites.
+
+update_site:
+  name: Update single site
+  description: Trigger updates on a specific WordPress child site.
+  fields:
+    site_id:
+      name: Site ID
+      description: Numeric MainWP site ID.
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    target:
+      name: Update target
+      description: Which component to update on the child site.
+      default: all
+      selector:
+        select:
+          options:
+            - all
+            - wp
+            - plugins
+            - themes
+            - translations

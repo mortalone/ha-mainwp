@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to MainWP",
+        "description": "Enter your MainWP Dashboard URL and a REST API v2 key (MainWP -> API Access -> API Keys).",
+        "data": {
+          "url": "MainWP Dashboard URL",
+          "api_key": "REST API v2 Key",
+          "scan_interval": "Update interval (minutes)",
+          "verify_ssl": "Verify SSL certificate"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update MainWP API key",
+        "description": "Your MainWP REST API v2 key was rejected. Please enter a valid API key.",
+        "data": {
+          "api_key": "REST API v2 Key"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Invalid MainWP URL. Example: https://mainwp.example.com",
+      "invalid_auth": "Invalid API key or insufficient permissions.",
+      "cannot_connect": "Could not connect to MainWP REST API v2. Verify URL and Pretty Permalinks.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This MainWP Dashboard is already configured.",
+      "reauth_successful": "MainWP API key updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MainWP Options",
+        "data": {
+          "scan_interval": "Update interval (minutes)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_updates": { "name": "Total updates" },
+      "sites_count": { "name": "Connected sites" },
+      "plugin_updates": { "name": "Plugin updates" },
+      "theme_updates": { "name": "Theme updates" },
+      "wp_core_updates": { "name": "WordPress core updates" },
+      "diagnostics": { "name": "Diagnostics" },
+      "site_updates": { "name": "Pending updates" }
+    },
+    "binary_sensor": {
+      "updates_available": { "name": "Updates available" },
+      "site_status": { "name": "Status" }
+    },
+    "button": {
+      "sync_all": { "name": "Sync all sites" },
+      "update_all": { "name": "Update everything" },
+      "check_all_sites": { "name": "Check all sites" },
+      "site_sync": { "name": "Sync site" },
+      "site_update_all": { "name": "Update all" },
+      "site_update_plugins": { "name": "Update plugins" }
+    }
+  }
+}

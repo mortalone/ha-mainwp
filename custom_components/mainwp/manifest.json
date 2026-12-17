@@ -1,0 +1,12 @@
+{
+  "domain": "mainwp",
+  "name": "MainWP",
+  "codeowners": ["@mortalone"],
+  "config_flow": true,
+  "documentation": "https://github.com/mortalone/ha-mainwp",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mortalone/ha-mainwp/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

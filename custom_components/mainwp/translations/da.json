@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Forbind til MainWP",
+        "description": "Indtast din MainWP Dashboard URL og en REST API v2 nøgle (MainWP -> API Access -> API Keys).",
+        "data": {
+          "url": "MainWP Dashboard URL",
+          "api_key": "REST API v2 Nøgle",
+          "scan_interval": "Opdateringsinterval (minutter)",
+          "verify_ssl": "Verificer SSL-certifikat"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opdater MainWP API-nøgle",
+        "description": "Din MainWP REST API v2 nøgle blev afvist. Indtast venligst en gyldig API-nøgle.",
+        "data": {
+          "api_key": "REST API v2 Nøgle"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Ugyldig MainWP URL. Eksempel: https://mainwp.eksempel.dk",
+      "invalid_auth": "Ugyldig API-nøgle eller manglende rettigheder.",
+      "cannot_connect": "Kunne ikke forbinde til MainWP REST API v2. Tjek URL og Pretty Permalinks.",
+      "unknown": "Uventet fejl."
+    },
+    "abort": {
+      "already_configured": "Dette MainWP Dashboard er allerede konfigureret.",
+      "reauth_successful": "MainWP API-nøgle opdateret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MainWP Indstillinger",
+        "data": {
+          "scan_interval": "Opdateringsinterval (minutter)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_updates": { "name": "Samlede opdateringer" },
+      "sites_count": { "name": "Tilsluttede sites" },
+      "plugin_updates": { "name": "Plugin-opdateringer" },
+      "theme_updates": { "name": "Tema-opdateringer" },
+      "wp_core_updates": { "name": "WordPress Core-opdateringer" },
+      "diagnostics": { "name": "Diagnostik" },
+      "site_updates": { "name": "Ventende opdateringer" }
+    },
+    "binary_sensor": {
+      "updates_available": { "name": "Opdateringer tilgængelige" },
+      "site_status": { "name": "Status" }
+    },
+    "button": {
+      "sync_all": { "name": "Synkroniser alle sites" },
+      "update_all": { "name": "Opdater alt" },
+      "check_all_sites": { "name": "Tjek alle sites" },
+      "site_sync": { "name": "Synkroniser site" },
+      "site_update_all": { "name": "Opdater alt" },
+      "site_update_plugins": { "name": "Opdater plugins" }
+    }
+  }
+}
